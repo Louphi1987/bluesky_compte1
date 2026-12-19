@@ -39,12 +39,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Restore publication history
+        uses: actions/cache/restore@v4
+        with:
+          path: bluesky_bot_state.json
+          key: bluesky-state-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bluesky-state-${{ github.ref_name }}-
+
       - name: Run bot (one-shot)
         env:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
         run: |
           python bluesky_bot.py --oneshot
+
+      - name: Preserve publication history
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: bluesky_bot_state.json
+          key: bluesky-state-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload state (artifact)  # pour debug si besoin
         if: always()
